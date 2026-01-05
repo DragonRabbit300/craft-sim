@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forge Master</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1a0f0a;
+            color: #ffcc99;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        #game {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .panel {
+            background: #2d1810;
+            border: 4px solid #4a2c1a;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 0 #1a0f0a;
+        }
+
+        h1 {
+            text-align: center;
+            color: #ff9944;
+            font-size: 32px;
+            text-shadow: 2px 2px 0 #000;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 18px;
+        }
+
+        .stat {
+            background: #3d2415;
+            padding: 8px;
+            border: 2px solid #5a3420;
+        }
+
+        .stat-label {
+            color: #cc8866;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            color: #ffdd99;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .forge-area {
+            background: #1a0f0a;
+            border: 4px solid #ff6622;
+            padding: 20px;
+            position: relative;
+        }
+
+        .forge-status {
+            text-align: center;
+            font-size: 20px;
+            margin-bottom: 15px;
+            min-height: 30px;
+            color: #ffaa44;
+        }
+
+        .heat-container {
+            background: #0a0505;
+            border: 3px solid #3d2415;
+            height: 50px;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .heat-bar {
+            background: linear-gradient(to right, #4444ff 0%, #44ff44 25%, #ffff44 50%, #ff8844 75%, #ff2222 100%);
+            height: 100%;
+            width: 0%;
+            transition: width 0.05s linear;
+        }
+
+        .optimal-zone {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 3px solid #ffff00;
+            border-top: none;
+            border-bottom: none;
+            pointer-events: none;
+        }
+
+        .heat-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 2px #000, -1px -1px 2px #000;
+            pointer-events: none;
+        }
+
+        .quality-display {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .quality-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffdd44;
+        }
+
+        .quality-tier {
+            font-size: 18px;
+            margin-top: 5px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            padding: 15px;
+            background: #3d2415;
+            color: #ffcc99;
+            border: 3px solid #5a3420;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.1s;
+        }
+
+        button:hover:not(:disabled) {
+            background: #4d3425;
+            border-color: #6a4430;
+            transform: translateY(-2px);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #cc5522;
+            border-color: #ff6622;
+            color: #fff;
+            grid-column: 1 / -1;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #dd6633;
+        }
+
+        .btn-strike {
+            background: #ff6622;
+            border-color: #ff8844;
+            color: #fff;
+            font-size: 24px;
+            padding: 20px;
+        }
+
+        .btn-strike:hover:not(:disabled) {
+            background: #ff7733;
+        }
+
+        .inventory {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .resource {
+            background: #3d2415;
+            border: 2px solid #5a3420;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .resource-name {
+            font-size: 14px;
+            color: #cc8866;
+            margin-bottom: 5px;
+        }
+
+        .resource-amount {
+            font-size: 20px;
+            color: #ffdd99;
+            font-weight: bold;
+        }
+
+        .message {
+            text-align: center;
+            padding: 10px;
+            margin-top: 10px;
+            background: #0a0505;
+            border: 2px solid #3d2415;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .message.success {
+            border-color: #44ff44;
+            color: #44ff44;
+        }
+
+        .message.warning {
+            border-color: #ffaa44;
+            color: #ffaa44;
+        }
+
+        .message.error {
+            border-color: #ff4444;
+            color: #ff4444;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 24px;
+            }
+            .stats {
+                grid-template-columns: 1fr;
+            }
+            button {
+                font-size: 16px;
+                padding: 12px;
+            }
+            .btn-strike {
+                font-size: 20px;
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game">
+        <h1>⚒ FORGE MASTER ⚒</h1>
+        
+        <div class="panel">
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-label">GOLD</div>
+                    <div class="stat-value" id="gold">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">XP</div>
+                    <div class="stat-value" id="xp">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="resource-name" style="text-align: center; margin-bottom: 10px; font-size: 16px;">RESOURCES</div>
+            <div class="inventory">
+                <div class="resource">
+                    <div class="resource-name">ORE</div>
+                    <div class="resource-amount" id="ore">0</div>
+                </div>
+                <div class="resource">
+                    <div class="resource-name">INGOTS</div>
+                    <div class="resource-amount" id="ingots">0</div>
+                </div>
+            </div>
+            <div style="margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <button onclick="game.mineOre()">MINE ORE</button>
+                <button onclick="game.smeltIngot()">SMELT INGOT</button>
+            </div>
+        </div>
+
+        <div class="panel forge-area">
+            <div class="forge-status" id="forgeStatus">Press START to begin smithing</div>
+            
+            <div id="smithingInterface" class="hidden">
+                <div class="heat-container">
+                    <div class="heat-bar" id="heatBar"></div>
+                    <div class="optimal-zone" id="optimalZone"></div>
+                    <div class="heat-label" id="heatLabel">0%</div>
+                </div>
+
+                <div class="quality-display">
+                    <div>QUALITY</div>
+                    <div class="quality-value" id="qualityValue">0</div>
+                    <div class="quality-tier" id="qualityTier">-</div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn-strike" onclick="game.strike()">STRIKE!</button>
+                    <button onclick="game.finishItem()">FINISH</button>
+                </div>
+            </div>
+
+            <div id="startControls">
+                <button class="btn-primary" onclick="game.startSmithing()">START SMITHING</button>
+            </div>
+        </div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        const game = {
+            gold: 0,
+            xp: 0,
+            ore: 3,
+            ingots: 1,
+            
+            smithing: {
+                active: false,
+                heat: 0,
+                heatDirection: 1,
+                heatSpeed: 0.8,
+                quality: 0,
+                strikes: 0,
+                optimalMin: 55,
+                optimalMax: 75,
+                heatLossPerStrike: 15
+            },
+
+            audioContext: null,
+            forgeLoop: null,
+
+            init() {
+                this.updateDisplay();
+                this.showMessage('Welcome to the forge! Mine ore and smelt ingots to begin.', 'success');
+            },
+
+            initAudio() {
+                if (this.audioContext) return;
+                
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.startForgeAmbience();
+                } catch (e) {
+                    console.log('Audio not available');
+                }
+            },
+
+            startForgeAmbience() {
+                if (!this.audioContext) return;
+
+                const ctx = this.audioContext;
+                
+                const createCrackle = () => {
+                    const noise = ctx.createBufferSource();
+                    const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    
+                    for (let i = 0; i < data.length; i++) {
+                        data[i] = (Math.random() * 2 - 1) * 0.02;
+                    }
+                    
+                    noise.buffer = buffer;
+                    
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 800;
+                    
+                    const gain = ctx.createGain();
+                    gain.gain.value = 0.15;
+                    
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    
+                    noise.start();
+                    noise.stop(ctx.currentTime + 0.1);
+                    
+                    setTimeout(createCrackle, Math.random() * 500 + 200);
+                };
+
+                const createRumble = () => {
+                    const osc = ctx.createOscillator();
+                    osc.type = 'sine';
+                    osc.frequency.value = 60 + Math.random() * 20;
+                    
+                    const gain = ctx.createGain();
+                    gain.gain.value = 0.05;
+                    
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    
+                    osc.start();
+                    osc.stop(ctx.currentTime + 2);
+                    
+                    setTimeout(createRumble, 1800);
+                };
+
+                createCrackle();
+                createRumble();
+            },
+
+            playStrikeSound(isOptimal) {
+                if (!this.audioContext) return;
+
+                const ctx = this.audioContext;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                
+                osc.type = 'square';
+                osc.frequency.value = isOptimal ? 300 : 200;
+                
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                osc.start();
+                osc.stop(ctx.currentTime + 0.1);
+            },
+
+            mineOre() {
+                this.ore += 1;
+                this.updateDisplay();
+                this.showMessage('Mined 1 ore', 'success');
+                this.initAudio();
+            },
+
+            smeltIngot() {
+                if (this.ore < 2) {
+                    this.showMessage('Need 2 ore to smelt 1 ingot', 'error');
+                    return;
+                }
+                this.ore -= 2;
+                this.ingots += 1;
+                this.updateDisplay();
+                this.showMessage('Smelted 1 ingot', 'success');
+            },
+
+            startSmithing() {
+                if (this.ingots < 1) {
+                    this.showMessage('Need 1 ingot to begin smithing', 'error');
+                    return;
+                }
+
+                this.ingots -= 1;
+                this.smithing.active = true;
+                this.smithing.heat = 30;
+                this.smithing.quality = 0;
+                this.smithing.strikes = 0;
+                this.smithing.heatDirection = 1;
+
+                document.getElementById('smithingInterface').classList.remove('hidden');
+                document.getElementById('startControls').classList.add('hidden');
+                document.getElementById('forgeStatus').textContent = 'Strike when heat is in the optimal zone!';
+
+                this.updateDisplay();
+                this.updateSmithingDisplay();
+                this.startHeatCycle();
+                this.initAudio();
+            },
+
+            startHeatCycle() {
+                if (this.forgeLoop) clearInterval(this.forgeLoop);
+
+                this.forgeLoop = setInterval(() => {
+                    if (!this.smithing.active) {
+                        clearInterval(this.forgeLoop);
+                        return;
+                    }
+
+                    this.smithing.heat += this.smithing.heatDirection * this.smithing.heatSpeed;
+
+                    if (this.smithing.heat >= 100) {
+                        this.smithing.heat = 100;
+                        this.smithing.heatDirection = -1;
+                    } else if (this.smithing.heat <= 0) {
+                        this.smithing.heat = 0;
+                        this.smithing.heatDirection = 1;
+                    }
+
+                    this.updateSmithingDisplay();
+                }, 50);
+            },
+
+            strike() {
+                if (!this.smithing.active) return;
+
+                const heat = this.smithing.heat;
+                const { optimalMin, optimalMax } = this.smithing;
+                const isOptimal = heat >= optimalMin && heat <= optimalMax;
+
+                if (isOptimal) {
+                    const bonus = 15 + Math.floor(Math.random() * 10);
+                    this.smithing.quality += bonus;
+                    this.showMessage(`Perfect strike! +${bonus} quality`, 'success');
+                } else {
+                    const distance = Math.min(
+                        Math.abs(heat - optimalMin),
+                        Math.abs(heat - optimalMax)
+                    );
+                    const penalty = Math.floor(distance / 5);
+                    this.smithing.quality = Math.max(0, this.smithing.quality - penalty);
+                    this.showMessage(`Missed optimal zone! -${penalty} quality`, 'warning');
+                }
+
+                this.smithing.heat = Math.max(0, this.smithing.heat - this.smithing.heatLossPerStrike);
+                this.smithing.strikes += 1;
+
+                this.playStrikeSound(isOptimal);
+                this.updateSmithingDisplay();
+            },
+
+            finishItem() {
+                if (!this.smithing.active) return;
+
+                this.smithing.active = false;
+                clearInterval(this.forgeLoop);
+
+                const quality = this.smithing.quality;
+                const tier = this.getQualityTier(quality);
+                
+                let goldReward = 5;
+                let xpReward = 10;
+
+                switch(tier) {
+                    case 'Cracked':
+                        goldReward = 2;
+                        xpReward = 5;
+                        break;
+                    case 'Poor':
+                        goldReward = 8;
+                        xpReward = 15;
+                        break;
+                    case 'Standard':
+                        goldReward = 20;
+                        xpReward = 30;
+                        break;
+                    case 'Fine':
+                        goldReward = 45;
+                        xpReward = 60;
+                        break;
+                    case 'Masterwork':
+                        goldReward = 100;
+                        xpReward = 120;
+                        break;
+                }
+
+                this.gold += goldReward;
+                this.xp += xpReward;
+
+                document.getElementById('smithingInterface').classList.add('hidden');
+                document.getElementById('startControls').classList.remove('hidden');
+                document.getElementById('forgeStatus').textContent = 'Press START to begin smithing';
+
+                this.showMessage(
+                    `Forged ${tier} item! +${goldReward} gold, +${xpReward} XP`,
+                    tier === 'Masterwork' ? 'success' : tier === 'Cracked' ? 'error' : 'warning'
+                );
+
+                this.updateDisplay();
+            },
+
+            getQualityTier(quality) {
+                if (quality < 20) return 'Cracked';
+                if (quality < 50) return 'Poor';
+                if (quality < 100) return 'Standard';
+                if (quality < 180) return 'Fine';
+                return 'Masterwork';
+            },
+
+            updateSmithingDisplay() {
+                const heatBar = document.getElementById('heatBar');
+                const heatLabel = document.getElementById('heatLabel');
+                const qualityValue = document.getElementById('qualityValue');
+                const qualityTier = document.getElementById('qualityTier');
+                const optimalZone = document.getElementById('optimalZone');
+
+                heatBar.style.width = this.smithing.heat + '%';
+                heatLabel.textContent = Math.floor(this.smithing.heat) + '%';
+
+                optimalZone.style.left = this.smithing.optimalMin + '%';
+                optimalZone.style.width = (this.smithing.optimalMax - this.smithing.optimalMin) + '%';
+
+                qualityValue.textContent = this.smithing.quality;
+                qualityTier.textContent = this.getQualityTier(this.smithing.quality);
+
+                const tier = this.getQualityTier(this.smithing.quality);
+                const colors = {
+                    'Cracked': '#ff4444',
+                    'Poor': '#ff8844',
+                    'Standard': '#ffdd44',
+                    'Fine': '#44ff44',
+                    'Masterwork': '#44ddff'
+                };
+                qualityValue.style.color = colors[tier];
+                qualityTier.style.color = colors[tier];
+            },
+
+            updateDisplay() {
+                document.getElementById('gold').textContent = this.gold;
+                document.getElementById('xp').textContent = this.xp;
+                document.getElementById('ore').textContent = this.ore;
+                document.getElementById('ingots').textContent = this.ingots;
+            },
+
+            showMessage(text, type = '') {
+                const msg = document.getElementById('message');
+                msg.textContent = text;
+                msg.className = 'message ' + type;
+            }
+        };
+
+        window.onload = () => game.init();
+    </script>
+</body>
+</html>
