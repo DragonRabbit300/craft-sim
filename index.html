@@ -195,27 +195,138 @@
 
         .inventory {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-            gap: 10px;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 8px;
         }
 
         .resource {
             background: #3d2415;
             border: 2px solid #5a3420;
-            padding: 10px;
+            padding: 8px;
             text-align: center;
         }
 
         .resource-name {
-            font-size: 14px;
+            font-size: 12px;
             color: #cc8866;
             margin-bottom: 5px;
         }
 
         .resource-amount {
-            font-size: 20px;
+            font-size: 18px;
             color: #ffdd99;
             font-weight: bold;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            background: #3d2415;
+            border: 2px solid #5a3420;
+            cursor: pointer;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .tab.active {
+            background: #cc5522;
+            border-color: #ff6622;
+            color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .recipe-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .recipe {
+            background: #3d2415;
+            border: 2px solid #5a3420;
+            padding: 10px;
+        }
+
+        .recipe-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .recipe-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffdd99;
+        }
+
+        .recipe-difficulty {
+            font-size: 12px;
+            padding: 2px 6px;
+            border: 1px solid;
+        }
+
+        .recipe-cost {
+            font-size: 12px;
+            color: #cc8866;
+            margin-bottom: 5px;
+        }
+
+        .recipe-reward {
+            font-size: 12px;
+            color: #44ff44;
+        }
+
+        .upgrade-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .upgrade {
+            background: #3d2415;
+            border: 2px solid #5a3420;
+            padding: 10px;
+        }
+
+        .upgrade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffdd99;
+        }
+
+        .upgrade-level {
+            font-size: 12px;
+            color: #ffaa44;
+        }
+
+        .upgrade-desc {
+            font-size: 12px;
+            color: #cc8866;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-cost {
+            font-size: 12px;
+            color: #ff8844;
         }
 
         .message {
@@ -285,27 +396,34 @@
         </div>
 
         <div class="panel">
-            <div class="resource-name" style="text-align: center; margin-bottom: 10px; font-size: 16px;">RESOURCES</div>
-            <div class="inventory">
-                <div class="resource">
-                    <div class="resource-name">ORE</div>
-                    <div class="resource-amount" id="ore">0</div>
-                </div>
-                <div class="resource">
-                    <div class="resource-name">INGOTS</div>
-                    <div class="resource-amount" id="ingots">0</div>
-                </div>
+            <div class="tabs">
+                <div class="tab active" onclick="game.switchTab('resources')">RESOURCES</div>
+                <div class="tab" onclick="game.switchTab('recipes')">RECIPES</div>
+                <div class="tab" onclick="game.switchTab('upgrades')">UPGRADES</div>
             </div>
-            <div style="margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                <button onclick="game.mineOre()">MINE ORE</button>
-                <button onclick="game.smeltIngot()">SMELT INGOT</button>
+
+            <div id="resourcesTab" class="tab-content active">
+                <div class="inventory" id="inventory"></div>
+                <div style="margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;" id="miningButtons"></div>
+            </div>
+
+            <div id="recipesTab" class="tab-content">
+                <div class="recipe-list" id="recipeList"></div>
+            </div>
+
+            <div id="upgradesTab" class="tab-content">
+                <div class="upgrade-list" id="upgradeList"></div>
             </div>
         </div>
 
         <div class="panel forge-area">
-            <div class="forge-status" id="forgeStatus">Press START to begin smithing</div>
+            <div class="forge-status" id="forgeStatus">Select a recipe to begin smithing</div>
             
             <div id="smithingInterface" class="hidden">
+                <div style="text-align: center; margin-bottom: 10px; color: #ffaa44;">
+                    <div id="currentRecipe" style="font-size: 18px; font-weight: bold;"></div>
+                </div>
+                
                 <div class="heat-container">
                     <div class="heat-bar" id="heatBar"></div>
                     <div class="optimal-zone" id="optimalZone"></div>
@@ -325,7 +443,7 @@
             </div>
 
             <div id="startControls">
-                <button class="btn-primary" onclick="game.startSmithing()">START SMITHING</button>
+                <div style="color: #cc8866; text-align: center; margin-bottom: 10px; font-size: 14px;">Select a recipe from the RECIPES tab</div>
             </div>
         </div>
 
@@ -336,8 +454,164 @@
         const game = {
             gold: 0,
             xp: 0,
-            ore: 3,
-            ingots: 1,
+            
+            resources: {
+                ironOre: 3,
+                copperOre: 2,
+                silverOre: 0,
+                goldOre: 0,
+                mythrilOre: 0,
+                ironIngot: 1,
+                copperIngot: 0,
+                silverIngot: 0,
+                goldIngot: 0,
+                mythrilIngot: 0
+            },
+
+            upgrades: {
+                ironPickaxe: 0,
+                copperPickaxe: 0,
+                silverPickaxe: 0,
+                hammer: 0,
+                anvil: 0,
+                forge: 0
+            },
+
+            currentTab: 'resources',
+            currentRecipe: null,
+
+            oreTypes: [
+                { id: 'ironOre', name: 'Iron', color: '#888', unlocked: true },
+                { id: 'copperOre', name: 'Copper', color: '#d4752a', unlocked: true },
+                { id: 'silverOre', name: 'Silver', color: '#ccc', unlocked: false, xpRequired: 50 },
+                { id: 'goldOre', name: 'Gold', color: '#ffd700', unlocked: false, xpRequired: 150 },
+                { id: 'mythrilOre', name: 'Mythril', color: '#88ccff', unlocked: false, xpRequired: 300 }
+            ],
+
+            recipes: [
+                {
+                    id: 'ironDagger',
+                    name: 'Iron Dagger',
+                    cost: { ironIngot: 1 },
+                    baseReward: { gold: 15, xp: 20 },
+                    difficulty: 'Easy',
+                    heatSpeed: 0.6,
+                    optimalMin: 50,
+                    optimalMax: 70,
+                    unlocked: true
+                },
+                {
+                    id: 'copperRing',
+                    name: 'Copper Ring',
+                    cost: { copperIngot: 1 },
+                    baseReward: { gold: 20, xp: 25 },
+                    difficulty: 'Easy',
+                    heatSpeed: 0.7,
+                    optimalMin: 55,
+                    optimalMax: 75,
+                    unlocked: true
+                },
+                {
+                    id: 'ironSword',
+                    name: 'Iron Sword',
+                    cost: { ironIngot: 2 },
+                    baseReward: { gold: 35, xp: 40 },
+                    difficulty: 'Medium',
+                    heatSpeed: 0.8,
+                    optimalMin: 55,
+                    optimalMax: 70,
+                    unlocked: true
+                },
+                {
+                    id: 'silverNecklace',
+                    name: 'Silver Necklace',
+                    cost: { silverIngot: 1 },
+                    baseReward: { gold: 60, xp: 50 },
+                    difficulty: 'Medium',
+                    heatSpeed: 0.9,
+                    optimalMin: 58,
+                    optimalMax: 72,
+                    unlocked: false,
+                    xpRequired: 50
+                },
+                {
+                    id: 'goldCrown',
+                    name: 'Gold Crown',
+                    cost: { goldIngot: 2 },
+                    baseReward: { gold: 150, xp: 100 },
+                    difficulty: 'Hard',
+                    heatSpeed: 1.0,
+                    optimalMin: 60,
+                    optimalMax: 70,
+                    unlocked: false,
+                    xpRequired: 150
+                },
+                {
+                    id: 'mythrilBlade',
+                    name: 'Mythril Blade',
+                    cost: { mythrilIngot: 1, silverIngot: 1 },
+                    baseReward: { gold: 300, xp: 200 },
+                    difficulty: 'Legendary',
+                    heatSpeed: 1.2,
+                    optimalMin: 62,
+                    optimalMax: 68,
+                    unlocked: false,
+                    xpRequired: 300
+                }
+            ],
+
+            upgradeDefinitions: [
+                {
+                    id: 'ironPickaxe',
+                    name: 'Iron Pickaxe',
+                    desc: 'Mine more iron ore per click',
+                    maxLevel: 5,
+                    cost: (level) => ({ gold: 20 * (level + 1), ironIngot: level + 1 }),
+                    effect: (level) => `+${level} iron ore per mine`
+                },
+                {
+                    id: 'copperPickaxe',
+                    name: 'Copper Pickaxe',
+                    desc: 'Mine more copper ore per click',
+                    maxLevel: 5,
+                    cost: (level) => ({ gold: 25 * (level + 1), copperIngot: level + 1 }),
+                    effect: (level) => `+${level} copper ore per mine`
+                },
+                {
+                    id: 'silverPickaxe',
+                    name: 'Silver Pickaxe',
+                    desc: 'Unlock and mine silver, gold, mythril',
+                    maxLevel: 3,
+                    cost: (level) => ({ gold: 100 * (level + 1), silverIngot: level + 1 }),
+                    effect: (level) => level === 1 ? 'Unlock silver' : level === 2 ? 'Unlock gold' : 'Unlock mythril',
+                    unlocked: false,
+                    xpRequired: 50
+                },
+                {
+                    id: 'hammer',
+                    name: 'Better Hammer',
+                    desc: 'Increase optimal strike zone',
+                    maxLevel: 5,
+                    cost: (level) => ({ gold: 50 * (level + 1), ironIngot: level * 2 }),
+                    effect: (level) => `+${level * 2}% strike zone`
+                },
+                {
+                    id: 'anvil',
+                    name: 'Better Anvil',
+                    desc: 'Increase quality per perfect strike',
+                    maxLevel: 5,
+                    cost: (level) => ({ gold: 75 * (level + 1), ironIngot: level * 2 }),
+                    effect: (level) => `+${level * 3} quality bonus`
+                },
+                {
+                    id: 'forge',
+                    name: 'Hotter Forge',
+                    desc: 'Slower heat cycle for easier timing',
+                    maxLevel: 3,
+                    cost: (level) => ({ gold: 150 * (level + 1), copperIngot: level * 3 }),
+                    effect: (level) => `-${level * 10}% heat speed`
+                }
+            ],
             
             smithing: {
                 active: false,
@@ -356,7 +630,9 @@
 
             init() {
                 this.updateDisplay();
-                this.showMessage('Welcome to the forge! Mine ore and smelt ingots to begin.', 'success');
+                this.renderRecipes();
+                this.renderUpgrades();
+                this.showMessage('Welcome to the forge! Start by mining ore.', 'success');
             },
 
             initAudio() {
@@ -444,40 +720,210 @@
                 osc.stop(ctx.currentTime + 0.1);
             },
 
-            mineOre() {
-                this.ore += 1;
+            mineOre(oreType) {
+                const ore = this.oreTypes.find(o => o.id === oreType);
+                if (!ore || !ore.unlocked) return;
+
+                let amount = 1;
+                if (oreType === 'ironOre') amount += this.upgrades.ironPickaxe;
+                if (oreType === 'copperOre') amount += this.upgrades.copperPickaxe;
+                if (['silverOre', 'goldOre', 'mythrilOre'].includes(oreType)) {
+                    amount += this.upgrades.silverPickaxe;
+                }
+
+                this.resources[oreType] += amount;
                 this.updateDisplay();
-                this.showMessage('Mined 1 ore', 'success');
+                this.showMessage(`Mined ${amount} ${ore.name} ore`, 'success');
                 this.initAudio();
             },
 
-            smeltIngot() {
-                if (this.ore < 2) {
-                    this.showMessage('Need 2 ore to smelt 1 ingot', 'error');
+            smeltIngot(oreType) {
+                const ingotType = oreType.replace('Ore', 'Ingot');
+                const ore = this.oreTypes.find(o => o.id === oreType);
+                
+                if (this.resources[oreType] < 2) {
+                    this.showMessage(`Need 2 ${ore.name} ore to smelt 1 ingot`, 'error');
                     return;
                 }
-                this.ore -= 2;
-                this.ingots += 1;
+                
+                this.resources[oreType] -= 2;
+                this.resources[ingotType] += 1;
                 this.updateDisplay();
-                this.showMessage('Smelted 1 ingot', 'success');
+                this.showMessage(`Smelted 1 ${ore.name} ingot`, 'success');
             },
 
-            startSmithing() {
-                if (this.ingots < 1) {
-                    this.showMessage('Need 1 ingot to begin smithing', 'error');
+            switchTab(tab) {
+                this.currentTab = tab;
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                
+                event.target.classList.add('active');
+                document.getElementById(tab + 'Tab').classList.add('active');
+
+                if (tab === 'recipes') this.renderRecipes();
+                if (tab === 'upgrades') this.renderUpgrades();
+            },
+
+            renderRecipes() {
+                const container = document.getElementById('recipeList');
+                container.innerHTML = '';
+
+                this.recipes.forEach(recipe => {
+                    const unlocked = recipe.unlocked || (recipe.xpRequired && this.xp >= recipe.xpRequired);
+                    if (!unlocked) return;
+
+                    const canCraft = Object.entries(recipe.cost).every(([res, amt]) => this.resources[res] >= amt);
+
+                    const div = document.createElement('div');
+                    div.className = 'recipe';
+                    div.innerHTML = `
+                        <div class="recipe-header">
+                            <div class="recipe-name">${recipe.name}</div>
+                            <div class="recipe-difficulty" style="border-color: ${this.getDifficultyColor(recipe.difficulty)}; color: ${this.getDifficultyColor(recipe.difficulty)}">${recipe.difficulty}</div>
+                        </div>
+                        <div class="recipe-cost">Cost: ${this.formatCost(recipe.cost)}</div>
+                        <div class="recipe-reward">Base: +${recipe.baseReward.gold}g, +${recipe.baseReward.xp} XP</div>
+                        <button class="btn-primary" style="margin-top: 8px; width: 100%;" ${!canCraft ? 'disabled' : ''} onclick="game.startSmithing('${recipe.id}')">
+                            ${canCraft ? 'FORGE' : 'NEED MATERIALS'}
+                        </button>
+                    `;
+                    container.appendChild(div);
+                });
+            },
+
+            renderUpgrades() {
+                const container = document.getElementById('upgradeList');
+                container.innerHTML = '';
+
+                this.upgradeDefinitions.forEach(upgrade => {
+                    const unlocked = upgrade.unlocked !== false || (upgrade.xpRequired && this.xp >= upgrade.xpRequired);
+                    if (!unlocked) return;
+
+                    const currentLevel = this.upgrades[upgrade.id];
+                    const maxed = currentLevel >= upgrade.maxLevel;
+                    const cost = maxed ? {} : upgrade.cost(currentLevel);
+                    const canAfford = Object.entries(cost).every(([res, amt]) => {
+                        if (res === 'gold') return this.gold >= amt;
+                        return this.resources[res] >= amt;
+                    });
+
+                    const div = document.createElement('div');
+                    div.className = 'upgrade';
+                    div.innerHTML = `
+                        <div class="upgrade-header">
+                            <div class="upgrade-name">${upgrade.name}</div>
+                            <div class="upgrade-level">Level ${currentLevel}/${upgrade.maxLevel}</div>
+                        </div>
+                        <div class="upgrade-desc">${upgrade.desc}</div>
+                        <div style="font-size: 12px; color: #44ff44; margin-bottom: 5px;">${upgrade.effect(currentLevel)}</div>
+                        ${!maxed ? `<div class="upgrade-cost">Cost: ${this.formatCost(cost)}</div>` : ''}
+                        <button class="btn-primary" style="margin-top: 8px; width: 100%;" ${maxed || !canAfford ? 'disabled' : ''} onclick="game.buyUpgrade('${upgrade.id}')">
+                            ${maxed ? 'MAXED' : canAfford ? 'UPGRADE' : 'CANNOT AFFORD'}
+                        </button>
+                    `;
+                    container.appendChild(div);
+                });
+            },
+
+            buyUpgrade(upgradeId) {
+                const upgrade = this.upgradeDefinitions.find(u => u.id === upgradeId);
+                const currentLevel = this.upgrades[upgradeId];
+                
+                if (currentLevel >= upgrade.maxLevel) return;
+
+                const cost = upgrade.cost(currentLevel);
+                
+                const canAfford = Object.entries(cost).every(([res, amt]) => {
+                    if (res === 'gold') return this.gold >= amt;
+                    return this.resources[res] >= amt;
+                });
+
+                if (!canAfford) {
+                    this.showMessage('Cannot afford this upgrade', 'error');
                     return;
                 }
 
-                this.ingots -= 1;
+                Object.entries(cost).forEach(([res, amt]) => {
+                    if (res === 'gold') this.gold -= amt;
+                    else this.resources[res] -= amt;
+                });
+
+                this.upgrades[upgradeId]++;
+
+                // Unlock ores with silver pickaxe
+                if (upgradeId === 'silverPickaxe') {
+                    if (this.upgrades.silverPickaxe === 1) {
+                        this.oreTypes.find(o => o.id === 'silverOre').unlocked = true;
+                        this.showMessage('Silver ore unlocked!', 'success');
+                    } else if (this.upgrades.silverPickaxe === 2) {
+                        this.oreTypes.find(o => o.id === 'goldOre').unlocked = true;
+                        this.showMessage('Gold ore unlocked!', 'success');
+                    } else if (this.upgrades.silverPickaxe === 3) {
+                        this.oreTypes.find(o => o.id === 'mythrilOre').unlocked = true;
+                        this.showMessage('Mythril ore unlocked!', 'success');
+                    }
+                }
+
+                this.updateDisplay();
+                this.renderUpgrades();
+                this.showMessage(`Upgraded ${upgrade.name}!`, 'success');
+            },
+
+            formatCost(cost) {
+                return Object.entries(cost).map(([res, amt]) => {
+                    if (res === 'gold') return `${amt}g`;
+                    const name = res.replace('Ingot', '').replace('Ore', '');
+                    const display = name.charAt(0).toUpperCase() + name.slice(1);
+                    return `${amt} ${display}`;
+                }).join(', ');
+            },
+
+            getDifficultyColor(difficulty) {
+                const colors = {
+                    'Easy': '#44ff44',
+                    'Medium': '#ffaa44',
+                    'Hard': '#ff6644',
+                    'Legendary': '#ff44ff'
+                };
+                return colors[difficulty] || '#ffaa44';
+            },
+
+            startSmithing(recipeId) {
+                const recipe = this.recipes.find(r => r.id === recipeId);
+                if (!recipe) return;
+
+                const canCraft = Object.entries(recipe.cost).every(([res, amt]) => this.resources[res] >= amt);
+                if (!canCraft) {
+                    this.showMessage('Not enough materials', 'error');
+                    return;
+                }
+
+                Object.entries(recipe.cost).forEach(([res, amt]) => {
+                    this.resources[res] -= amt;
+                });
+
+                this.currentRecipe = recipe;
                 this.smithing.active = true;
                 this.smithing.heat = 30;
                 this.smithing.quality = 0;
                 this.smithing.strikes = 0;
                 this.smithing.heatDirection = 1;
 
+                // Apply recipe difficulty
+                let baseSpeed = recipe.heatSpeed;
+                baseSpeed *= (1 - this.upgrades.forge * 0.1); // Forge upgrade slows heat
+                this.smithing.heatSpeed = baseSpeed;
+
+                // Apply hammer upgrade to zone size
+                const zoneBonus = this.upgrades.hammer * 2;
+                const zoneSize = (recipe.optimalMax - recipe.optimalMin) + zoneBonus;
+                this.smithing.optimalMin = recipe.optimalMin;
+                this.smithing.optimalMax = recipe.optimalMin + zoneSize;
+
                 document.getElementById('smithingInterface').classList.remove('hidden');
                 document.getElementById('startControls').classList.add('hidden');
                 document.getElementById('forgeStatus').textContent = 'Strike when heat is in the optimal zone!';
+                document.getElementById('currentRecipe').textContent = `Forging: ${recipe.name}`;
 
                 this.updateDisplay();
                 this.updateSmithingDisplay();
@@ -516,7 +962,8 @@
                 const isOptimal = heat >= optimalMin && heat <= optimalMax;
 
                 if (isOptimal) {
-                    const bonus = 15 + Math.floor(Math.random() * 10);
+                    let bonus = 15 + Math.floor(Math.random() * 10);
+                    bonus += this.upgrades.anvil * 3; // Anvil upgrade bonus
                     this.smithing.quality += bonus;
                     this.showMessage(`Perfect strike! +${bonus} quality`, 'success');
                 } else {
@@ -537,7 +984,7 @@
             },
 
             finishItem() {
-                if (!this.smithing.active) return;
+                if (!this.smithing.active || !this.currentRecipe) return;
 
                 this.smithing.active = false;
                 clearInterval(this.forgeLoop);
@@ -545,45 +992,51 @@
                 const quality = this.smithing.quality;
                 const tier = this.getQualityTier(quality);
                 
-                let goldReward = 5;
-                let xpReward = 10;
+                // Calculate rewards based on recipe and quality
+                let goldReward = this.currentRecipe.baseReward.gold;
+                let xpReward = this.currentRecipe.baseReward.xp;
 
-                switch(tier) {
-                    case 'Cracked':
-                        goldReward = 2;
-                        xpReward = 5;
-                        break;
-                    case 'Poor':
-                        goldReward = 8;
-                        xpReward = 15;
-                        break;
-                    case 'Standard':
-                        goldReward = 20;
-                        xpReward = 30;
-                        break;
-                    case 'Fine':
-                        goldReward = 45;
-                        xpReward = 60;
-                        break;
-                    case 'Masterwork':
-                        goldReward = 100;
-                        xpReward = 120;
-                        break;
-                }
+                const multipliers = {
+                    'Cracked': 0.3,
+                    'Poor': 0.6,
+                    'Standard': 1.0,
+                    'Fine': 1.8,
+                    'Masterwork': 3.0
+                };
+
+                const multiplier = multipliers[tier];
+                goldReward = Math.floor(goldReward * multiplier);
+                xpReward = Math.floor(xpReward * multiplier);
 
                 this.gold += goldReward;
                 this.xp += xpReward;
 
+                // Check for recipe unlocks
+                this.recipes.forEach(recipe => {
+                    if (recipe.xpRequired && this.xp >= recipe.xpRequired && !recipe.unlocked) {
+                        recipe.unlocked = true;
+                    }
+                });
+
+                // Check for ore unlocks
+                this.oreTypes.forEach(ore => {
+                    if (ore.xpRequired && this.xp >= ore.xpRequired) {
+                        ore.unlocked = true;
+                    }
+                });
+
                 document.getElementById('smithingInterface').classList.add('hidden');
                 document.getElementById('startControls').classList.remove('hidden');
-                document.getElementById('forgeStatus').textContent = 'Press START to begin smithing';
+                document.getElementById('forgeStatus').textContent = 'Select a recipe to begin smithing';
 
                 this.showMessage(
-                    `Forged ${tier} item! +${goldReward} gold, +${xpReward} XP`,
+                    `Forged ${tier} ${this.currentRecipe.name}! +${goldReward}g, +${xpReward} XP`,
                     tier === 'Masterwork' ? 'success' : tier === 'Cracked' ? 'error' : 'warning'
                 );
 
+                this.currentRecipe = null;
                 this.updateDisplay();
+                this.renderRecipes();
             },
 
             getQualityTier(quality) {
@@ -625,8 +1078,54 @@
             updateDisplay() {
                 document.getElementById('gold').textContent = this.gold;
                 document.getElementById('xp').textContent = this.xp;
-                document.getElementById('ore').textContent = this.ore;
-                document.getElementById('ingots').textContent = this.ingots;
+                
+                // Update resources inventory
+                const inventory = document.getElementById('inventory');
+                inventory.innerHTML = '';
+
+                const displayResources = [
+                    { id: 'ironOre', name: 'Iron Ore' },
+                    { id: 'copperOre', name: 'Copper Ore' },
+                    { id: 'silverOre', name: 'Silver Ore' },
+                    { id: 'goldOre', name: 'Gold Ore' },
+                    { id: 'mythrilOre', name: 'Mythril Ore' },
+                    { id: 'ironIngot', name: 'Iron' },
+                    { id: 'copperIngot', name: 'Copper' },
+                    { id: 'silverIngot', name: 'Silver' },
+                    { id: 'goldIngot', name: 'Gold' },
+                    { id: 'mythrilIngot', name: 'Mythril' }
+                ];
+
+                displayResources.forEach(res => {
+                    const ore = this.oreTypes.find(o => o.id === res.id || o.id === res.id.replace('Ingot', 'Ore'));
+                    if (ore && !ore.unlocked) return;
+
+                    const div = document.createElement('div');
+                    div.className = 'resource';
+                    div.innerHTML = `
+                        <div class="resource-name">${res.name}</div>
+                        <div class="resource-amount">${this.resources[res.id]}</div>
+                    `;
+                    inventory.appendChild(div);
+                });
+
+                // Update mining buttons
+                const miningButtons = document.getElementById('miningButtons');
+                miningButtons.innerHTML = '';
+
+                this.oreTypes.forEach(ore => {
+                    if (!ore.unlocked) return;
+
+                    const mineBtn = document.createElement('button');
+                    mineBtn.textContent = `Mine ${ore.name}`;
+                    mineBtn.onclick = () => this.mineOre(ore.id);
+                    miningButtons.appendChild(mineBtn);
+
+                    const smeltBtn = document.createElement('button');
+                    smeltBtn.textContent = `Smelt ${ore.name}`;
+                    smeltBtn.onclick = () => this.smeltIngot(ore.id);
+                    miningButtons.appendChild(smeltBtn);
+                });
             },
 
             showMessage(text, type = '') {
